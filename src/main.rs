@@ -1,4 +1,5 @@
 use crate::model::{Category, CheckResult, PasswdEntry, Status}; //imports de los tipos
+use crate::checks::passwd::parse_passwd_line;
 
 mod model;
 mod checks;
@@ -21,6 +22,13 @@ fn main() {
         home: String::from("/root"),
         shell: String::from("/bin/bash")
     };
+
+    let malformed_line = "root:x:0";
+
+    match parse_passwd_line(malformed_line) {
+        Ok(_) => println!("The line is valid"),
+        Err(_) => println!("The line has an invalid field count"),
+    }
 
     println!("Check ID: {}", check_test.id);
     println!("User: {}", user_test.username);
