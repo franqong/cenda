@@ -6,6 +6,10 @@ pub fn parse_passwd_line (input: &str) -> Result<PasswdEntry, ParseError> {
     if fields.len() != 7 {
         return Err(ParseError::InvalidFieldCount);
     }
+
+    if fields[0].is_empty() {
+        return Err(ParseError::EmptyUsername);
+    }
     
     let uid = match fields[2].parse::<u32>() {
         Ok(value) => value,
