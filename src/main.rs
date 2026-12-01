@@ -1,3 +1,5 @@
+//use std::collections::hash_map::Entry;
+
 use crate::model::{Category, CheckResult, PasswdEntry, Status, ParseError}; //imports de los tipos
 use crate::checks::passwd::parse_passwd_line;
 
@@ -23,11 +25,15 @@ fn main() {
         shell: String::from("/bin/bash")
     };
 
-    //let malformed_line = "root:x:0";
-    let malformed_line = ":x:0:0:root:/root:/bin/bash";
+    //let malformed_line = ":x:0:0:root:/root:/bin/bash";
+    let valid_line = "root:x:0:0:root:/root:/bin/bash";
 
-    match parse_passwd_line(malformed_line) {
-        Ok(_) => println!("The line is valid"),
+    match parse_passwd_line(valid_line) {
+        Ok(entry) => {
+            println!("The line is valid");
+            println!("Username: {}", entry.username);
+            println!("UID: {}", entry.uid);
+        },
         Err(ParseError::InvalidFieldCount) => println!("Invalid field count"),
         Err(ParseError::EmptyUsername) => println!("Username is empty"),
         Err(ParseError::InvalidUid) => println!("UID is invalid"),
