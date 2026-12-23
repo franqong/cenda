@@ -29,3 +29,25 @@ pub fn parse_passwd_line (input: &str) -> Result<PasswdEntry, ParseError> {
         shell: fields[6].to_string(), 
     })
 }
+
+#[cfg(test)]
+mod tests {
+
+use super::parse_passwd_line;
+
+    #[test]
+    fn parses_valid_passwd_line() {
+        let input = "root:x:0:0:root:/root:/bin/bash";
+
+        let entry = match parse_passwd_line(input) {
+            Ok(entry) => entry,
+            Err(_) => panic!("expected a valid passwd line"),
+        };
+
+        assert_eq!(entry.username, "root");
+        assert_eq!(entry.uid, 0);
+        assert_eq!(entry.gid, 0);
+        assert_eq!(entry.home, "/root");
+        assert_eq!(entry.shell, "/bin/bash")
+    }
+}
