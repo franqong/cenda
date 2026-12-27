@@ -32,8 +32,8 @@ pub fn parse_passwd_line (input: &str) -> Result<PasswdEntry, ParseError> {
 
 #[cfg(test)]
 mod tests {
-
-use super::parse_passwd_line;
+    use super::parse_passwd_line;
+    use crate::model::ParseError;
 
     #[test]
     fn parses_valid_passwd_line() {
@@ -50,4 +50,37 @@ use super::parse_passwd_line;
         assert_eq!(entry.home, "/root");
         assert_eq!(entry.shell, "/bin/bash")
     }
+
+    #[test]
+    fn rejects_line_with_wrong_field_count(){
+        let result = parse_passwd_line("root:x:0");
+
+        assert!(matches!(result, Err(ParseError::InvalidFieldCount)));
+        assert!(matches!(
+            parse_passwd_line(""),
+            Err(ParseError::InvalidFieldCount)
+        ));
+    }
+
+    #[test]
+    fn rejects_empty_username() {
+        let result = parse_passwd_line(":x:0:0:root:/root:/bin/bash");
+
+        assert!(matches!(result, Err(ParseError::EmptyUsername)));
+    }
+
+    #[test]
+    fn rejects_non_numeric_uid() {
+        let result = parse_passwd_line("root:x:abc:0:root:/root:/bin/bash");
+
+        assert!(matches!(result, Err(ParseError::InvalidUid)));
+    }
+
+    #[test]
+    fn rejects_non_numeric_gid() {
+        let result = parse_passwd_line("root:x:0:abc:root:/root:/bin/bash");
+
+        assert!(matches!(result, Err(ParseError::InvalidGid)));
+    }
+    
 }
