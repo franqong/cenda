@@ -1,47 +1,27 @@
-//use std::collections::hash_map::Entry;
-
-use crate::model::{Category, CheckResult, PasswdEntry, Status, ParseError}; //imports de los tipos
-use crate::checks::passwd::parse_passwd_line;
+use std::path::Path;
 
 mod model;
 mod checks;
 
 fn main() {
-    //println!("Cenda: Security Auditor");
+    // La ruta se pasa al check
+    let checks = checks::passwd::audit_passwd_file(Path::new("/etc/passwd"));
 
-    let check_test = CheckResult{
-        id: String::from("first_user_check"),
-        category: Category::Users,
-        status: Status::Pass,
-        message: String::from("First User Check"),
-        recommendation: None
-    };
+    println!("Linux Security Audit\n====================\n\n[USERS]");
 
-    let user_test = PasswdEntry{
-        username: String::from("root"),
-        uid: 0,
-        gid: 0,
-        home: String::from("/root"),
-        shell: String::from("/bin/bash")
-    };
+    // La presentación usa los resultados; las reglas permanecen en passwd.rs
+    for check in checks {
+        let status = match check.status {
+            model::Status::Pass => "PASS",
+            model::Status::Warn => "WARN",
+            model::Status::Info => "INFO",
+            model::Status::Error => "ERROR",
+        };
 
-    //let malformed_line = ":x:0:0:root:/root:/bin/bash";
-    let valid_line = "root:x:0:0:root:/root:/bin/bash";
+        println!("  {status:<5} {}", check.message);
 
-    match parse_passwd_line(valid_line) {
-        Ok(entry) => {
-            println!("The line is valid");
-            println!("Username: {}", entry.username);
-            println!("UID: {}", entry.uid);
-        },
-        Err(ParseError::InvalidFieldCount) => println!("Invalid field count"),
-        Err(ParseError::EmptyUsername) => println!("Username is empty"),
-        Err(ParseError::InvalidUid) => println!("UID is invalid"),
-        Err(ParseError::InvalidGid) => println!("GID is invalid"),
+        if let Some(recommendation) = check.recommendation {
+            println!("      Recommendation: {recommendation}");
+        }
     }
-
-    println!("Check ID: {}", check_test.id);
-    println!("User: {}", user_test.username);
-    println!("UID: {}", user_test.uid);
-    
 }
