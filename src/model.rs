@@ -1,3 +1,4 @@
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Status {
     Pass,
     Warn,
@@ -5,6 +6,7 @@ pub enum Status {
     Error,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Category {
     Ssh,
     Users,
@@ -17,6 +19,48 @@ pub struct CheckResult {
     pub status: Status,
     pub message: String,
     pub recommendation: Option<String>,
+}
+
+// Cuenta cuántos checks terminaron en cada estado.
+#[derive(Default)]
+pub struct Summary {
+    pub pass: usize,
+    pub warn: usize,
+    pub info: usize,
+    pub error: usize,
+}
+
+impl Summary {
+    // Calcula los contadores a partir de los resultados, sin volver a ejecutar checks.
+    fn from_checks(checks: &[CheckResult]) -> Self {
+        let mut summary = Self::default();
+
+        for check in checks {
+            match check.status {
+                Status::Pass => summary.pass += 1,
+                Status::Warn => summary.warn += 1,
+                Status::Info => summary.info += 1,
+                Status::Error => summary.error += 1,
+            }
+        }
+
+        summary
+    }
+}
+
+// Agrupa todos los hallazgos y su resumen para entregarlos juntos.
+pub struct AuditReport {
+    pub checks: Vec<CheckResult>,
+    pub summary: Summary,
+}
+
+impl AuditReport {
+    // Construye el reporte y calcula el resumen una sola vez.
+    pub fn new(checks: Vec<CheckResult>) -> Self {
+        let summary = Summary::from_checks(&checks);
+
+        Self { checks, summary }
+    }
 }
 
 pub struct PasswdEntry {
@@ -32,4 +76,37 @@ pub enum ParseError {
     EmptyUsername,
     InvalidUid,
     InvalidGid,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{AuditReport, Category, CheckResult, Status};
+
+    // Crea un resultado pequeño para ejercitar los cuatro contadores.
+    fn check(status: Status) -> CheckResult {
+        CheckResult {
+            id: String::from("test_check"),
+            category: Category::Users,
+            status,
+            message: String::from("test"),
+            recommendation: None,
+        }
+    }
+
+    #[test]
+    fn report_counts_each_status_and_keeps_checks() {
+        let report = AuditReport::new(vec![
+            check(Status::Pass),
+            check(Status::Pass),
+            check(Status::Warn),
+            check(Status::Info),
+            check(Status::Error),
+        ]);
+
+        assert_eq!(report.checks.len(), 5);
+        assert_eq!(report.summary.pass, 2);
+        assert_eq!(report.summary.warn, 1);
+        assert_eq!(report.summary.info, 1);
+        assert_eq!(report.summary.error, 1);
+    }
 }

@@ -4,38 +4,43 @@ mod model;
 mod checks;
 
 fn main() {
-    // La ruta se pasa al check
-    let checks = checks::passwd::audit_passwd_file(Path::new("/etc/passwd"));
+    let mut all_checks = Vec::new();
 
-    println!("Linux Security Audit\n====================\n\n[USERS]");
-
-    // La presentación usa los resultados; las reglas permanecen en passwd.rs
-    for check in checks {
-        let status = match check.status {
-            model::Status::Pass => "PASS",
-            model::Status::Warn => "WARN",
-            model::Status::Info => "INFO",
-            model::Status::Error => "ERROR",
-        };
-
-        println!("  {status:<5} {}", check.message);
-
-        if let Some(recommendation) = check.recommendation {
-            println!("      Recommendation: {recommendation}");
-        }
-    }
-
-    // Los checks de permisos inspeccionan metadata y no leen el contenido
-    let permission_checks = checks::permissions::audit_critical_files(
+    // Cada módulo devuelve hallazgos y main los reúne sin reimplementar reglas.
+    all_checks.extend(checks::passwd::audit_passwd_file(Path::new("/etc/passwd")));
+    all_checks.extend(checks::permissions::audit_critical_files(
         Path::new("/etc/passwd"),
         Path::new("/etc/group"),
         Path::new("/etc/shadow"),
-    );
+    ));
+    all_checks.extend(checks::ssh::audit_sshd_config(Path::new(
+        "/etc/ssh/sshd_config",
+    )));
 
-    println!("\n[PERMISSIONS]");
+    // El reporte conserva todos los hallazgos y calcula su resumen por estado.
+    let report = model::AuditReport::new(all_checks);
 
-    // Se muestran los hallazgos de permisos usando el mismo modelo de estado
-    for check in permission_checks {
+    println!("Linux Security Audit\n====================");
+    print_category(&report, model::Category::Users, "USERS");
+    print_category(&report, model::Category::Permissions, "PERMISSIONS");
+    print_category(&report, model::Category::Ssh, "SSH");
+
+    println!("\nSummary");
+    println!("  PASS: {}", report.summary.pass);
+    println!("  WARN: {}", report.summary.warn);
+    println!("  INFO: {}", report.summary.info);
+    println!("  ERROR: {}", report.summary.error);
+}
+
+// Muestra resultados de una categoría sin volver a evaluar sus reglas.
+fn print_category(report: &model::AuditReport, category: model::Category, title: &str) {
+    println!("\n[{title}]");
+
+    for check in report
+        .checks
+        .iter()
+        .filter(|check| check.category == category)
+    {
         let status = match check.status {
             model::Status::Pass => "PASS",
             model::Status::Warn => "WARN",
@@ -45,29 +50,7 @@ fn main() {
 
         println!("  {status:<5} {}", check.message);
 
-        if let Some(recommendation) = check.recommendation {
-            println!("      Recommendation: {recommendation}");
-        }
-    }
-
-    // El check SSH solo afirma lo que puede determinar del archivo principal.
-    let ssh_checks =
-        checks::ssh::audit_sshd_config(Path::new("/etc/ssh/sshd_config"));
-
-    println!("\n[SSH]");
-
-    // Se muestran los hallazgos de SSH con el mismo formato de estado.
-    for check in ssh_checks {
-        let status = match check.status {
-            model::Status::Pass => "PASS",
-            model::Status::Warn => "WARN",
-            model::Status::Info => "INFO",
-            model::Status::Error => "ERROR",
-        };
-
-        println!("  {status:<5} {}", check.message);
-
-        if let Some(recommendation) = check.recommendation {
+        if let Some(recommendation) = &check.recommendation {
             println!("      Recommendation: {recommendation}");
         }
     }
