@@ -49,4 +49,26 @@ fn main() {
             println!("      Recommendation: {recommendation}");
         }
     }
+
+    // El check SSH solo afirma lo que puede determinar del archivo principal.
+    let ssh_checks =
+        checks::ssh::audit_sshd_config(Path::new("/etc/ssh/sshd_config"));
+
+    println!("\n[SSH]");
+
+    // Se muestran los hallazgos de SSH con el mismo formato de estado.
+    for check in ssh_checks {
+        let status = match check.status {
+            model::Status::Pass => "PASS",
+            model::Status::Warn => "WARN",
+            model::Status::Info => "INFO",
+            model::Status::Error => "ERROR",
+        };
+
+        println!("  {status:<5} {}", check.message);
+
+        if let Some(recommendation) = check.recommendation {
+            println!("      Recommendation: {recommendation}");
+        }
+    }
 }
