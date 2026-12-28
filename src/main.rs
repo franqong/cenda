@@ -2,6 +2,7 @@ mod audit;
 mod model;
 mod checks;
 mod cli;
+mod output;
 
 use clap::Parser;
 
@@ -24,38 +25,6 @@ fn main() {
         eprintln!("Completed {} checks.", report.checks.len());
     }
 
-    println!("Linux Security Audit\n====================");
-    print_category(&report, model::Category::Users, "USERS");
-    print_category(&report, model::Category::Permissions, "PERMISSIONS");
-    print_category(&report, model::Category::Ssh, "SSH");
-
-    println!("\nSummary");
-    println!("  PASS: {}", report.summary.pass);
-    println!("  WARN: {}", report.summary.warn);
-    println!("  INFO: {}", report.summary.info);
-    println!("  ERROR: {}", report.summary.error);
-}
-
-// Muestra resultados de una categoría sin volver a evaluar sus reglas.
-fn print_category(report: &model::AuditReport, category: model::Category, title: &str) {
-    println!("\n[{title}]");
-
-    for check in report
-        .checks
-        .iter()
-        .filter(|check| check.category == category)
-    {
-        let status = match check.status {
-            model::Status::Pass => "PASS",
-            model::Status::Warn => "WARN",
-            model::Status::Info => "INFO",
-            model::Status::Error => "ERROR",
-        };
-
-        println!("  {status:<5} {}", check.message);
-
-        if let Some(recommendation) = &check.recommendation {
-            println!("      Recommendation: {recommendation}");
-        }
-    }
+    // La salida presenta el reporte existente y no vuelve a ejecutar reglas.
+    print!("{}", output::render_human(&report, cli.verbose));
 }
