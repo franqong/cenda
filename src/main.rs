@@ -1,24 +1,11 @@
-use std::path::Path;
-
+mod audit;
 mod model;
 mod checks;
 
 fn main() {
-    let mut all_checks = Vec::new();
-
-    // Cada módulo devuelve hallazgos y main los reúne sin reimplementar reglas.
-    all_checks.extend(checks::passwd::audit_passwd_file(Path::new("/etc/passwd")));
-    all_checks.extend(checks::permissions::audit_critical_files(
-        Path::new("/etc/passwd"),
-        Path::new("/etc/group"),
-        Path::new("/etc/shadow"),
-    ));
-    all_checks.extend(checks::ssh::audit_sshd_config(Path::new(
-        "/etc/ssh/sshd_config",
-    )));
-
-    // El reporte conserva todos los hallazgos y calcula su resumen por estado.
-    let report = model::AuditReport::new(all_checks);
+    // El auditor central ejecuta cada área usando las rutas configuradas.
+    let paths = audit::AuditPaths::default();
+    let report = audit::run_audit(&paths);
 
     println!("Linux Security Audit\n====================");
     print_category(&report, model::Category::Users, "USERS");
