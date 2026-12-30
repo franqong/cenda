@@ -43,26 +43,46 @@ fn main() -> ExitCode {
         return ExitCode::from(2);
     }
 
-    ExitCode::from(warning_exit_code(report.summary.warn))
+    ExitCode::from(audit_exit_code(&report))
 }
 
 // INFO y ERROR parciales no cambian el código; solo WARN produce código 1.
-fn warning_exit_code(warnings: usize) -> u8 {
-    if warnings > 0 { 1 } else { 0 }
+fn audit_exit_code(report: &model::AuditReport) -> u8 {
+    if report.summary.warn > 0 { 1 } else { 0 }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::warning_exit_code;
+    use super::audit_exit_code;
+    use crate::model::{AuditReport, Category, CheckResult, Status};
+
+    // Construye hallazgos mínimos para probar el código del reporte.
+    fn report(statuses: &[Status]) -> AuditReport {
+        AuditReport::new(
+            statuses
+                .iter()
+                .map(|status| CheckResult {
+                    id: String::from("test_check"),
+                    category: Category::Users,
+                    status: *status,
+                    message: String::from("test"),
+                    recommendation: None,
+                })
+                .collect(),
+        )
+    }
 
     #[test]
-    fn no_warnings_returns_success_code() {
-        assert_eq!(warning_exit_code(0), 0);
+    fn info_and_partial_errors_return_success_code() {
+        let report = report(&[Status::Info, Status::Error]);
+
+        assert_eq!(audit_exit_code(&report), 0);
     }
 
     #[test]
     fn warnings_return_code_one() {
-        assert_eq!(warning_exit_code(1), 1);
-        assert_eq!(warning_exit_code(3), 1);
+        let report = report(&[Status::Pass, Status::Warn, Status::Info]);
+
+        assert_eq!(audit_exit_code(&report), 1);
     }
 }
