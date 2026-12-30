@@ -81,7 +81,10 @@ impl AuditReport {
 pub struct PasswdEntry {
     pub username: String,
     pub uid: u32,
+    // Se conservan en el modelo aunque las reglas actuales aún no los consumen.
+    #[allow(dead_code)]
     pub gid: u32,
+    #[allow(dead_code)]
     pub home: String,
     pub shell: String
 }
