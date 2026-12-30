@@ -8,7 +8,7 @@ use clap::Parser;
     about = "Read-only basic Linux security configuration auditor"
 )]
 pub struct Cli {
-    /// Solicita salida JSON; su renderizado se agregará en MVP 0.8.
+    /// Renderiza el reporte de auditoría como JSON.
     #[arg(long)]
     pub json: bool,
 

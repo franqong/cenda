@@ -26,6 +26,11 @@ pub fn render_human(report: &AuditReport, verbose: bool) -> String {
     output
 }
 
+// Serializa el mismo reporte para que herramientas externas puedan procesarlo.
+pub fn render_json(report: &AuditReport) -> Result<String, serde_json::Error> {
+    serde_json::to_string_pretty(report)
+}
+
 // Formatea un resultado y agrega su recomendación si tiene una.
 fn append_check(output: &mut String, check: &CheckResult, verbose: bool) {
     let status = match check.status {
@@ -60,7 +65,7 @@ fn append_summary(output: &mut String, summary: &Summary) {
 
 #[cfg(test)]
 mod tests {
-    use super::render_human;
+    use super::{render_human, render_json};
     use crate::model::{AuditReport, Category, CheckResult, Status};
 
     // La salida normal muestra estado, mensaje, recomendación y resumen.
@@ -97,5 +102,28 @@ mod tests {
         let rendered = render_human(&report, true);
 
         assert!(rendered.contains("No malformed entries detected (passwd_malformed_entries)"));
+    }
+
+    // Verifica que JSON incluya metadata, estados tipados y resumen.
+    #[test]
+    fn json_output_contains_schema_and_serialized_states() {
+        let report = AuditReport::new(vec![CheckResult {
+            id: String::from("passwd_entries"),
+            category: Category::Users,
+            status: Status::Warn,
+            message: String::from("Malformed passwd entry"),
+            recommendation: None,
+        }]);
+
+        let rendered = render_json(&report).expect("report should serialize");
+        let parsed: serde_json::Value =
+            serde_json::from_str(&rendered).expect("output should be valid JSON");
+
+        assert_eq!(parsed["tool"], "cenda");
+        assert_eq!(parsed["version"], env!("CARGO_PKG_VERSION"));
+        assert_eq!(parsed["schema_version"], 1);
+        assert_eq!(parsed["checks"][0]["category"], "users");
+        assert_eq!(parsed["checks"][0]["status"], "warn");
+        assert_eq!(parsed["summary"]["warn"], 1);
     }
 }

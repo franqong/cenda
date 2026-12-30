@@ -1,4 +1,7 @@
-#[derive(Clone, Copy, PartialEq, Eq)]
+use serde::Serialize;
+
+#[derive(Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Status {
     Pass,
     Warn,
@@ -6,13 +9,15 @@ pub enum Status {
     Error,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Category {
     Ssh,
     Users,
     Permissions,
 }
 
+#[derive(Serialize)]
 pub struct CheckResult {
     pub id: String,
     pub category: Category,
@@ -22,7 +27,7 @@ pub struct CheckResult {
 }
 
 // Cuenta cuántos checks terminaron en cada estado.
-#[derive(Default)]
+#[derive(Default, Serialize)]
 pub struct Summary {
     pub pass: usize,
     pub warn: usize,
@@ -48,8 +53,12 @@ impl Summary {
     }
 }
 
-// Agrupa todos los hallazgos y su resumen para entregarlos juntos.
+// Incluye metadata estable junto con todos los hallazgos y su resumen.
+#[derive(Serialize)]
 pub struct AuditReport {
+    pub tool: &'static str,
+    pub version: &'static str,
+    pub schema_version: u32,
     pub checks: Vec<CheckResult>,
     pub summary: Summary,
 }
@@ -59,7 +68,13 @@ impl AuditReport {
     pub fn new(checks: Vec<CheckResult>) -> Self {
         let summary = Summary::from_checks(&checks);
 
-        Self { checks, summary }
+        Self {
+            tool: "cenda",
+            version: env!("CARGO_PKG_VERSION"),
+            schema_version: 1,
+            checks,
+            summary,
+        }
     }
 }
 
